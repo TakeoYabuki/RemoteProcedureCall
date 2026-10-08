@@ -6,15 +6,6 @@ import math
 #---------------------
 # 関数定義
 #---------------------
-#メソッドごとの引数を定義
-method_param_counts = {
-    "floor": 1,
-    "nroot": 2,
-    "reverse": 1,
-    "validAnagram": 2,
-    "sort": 1
-}
-
 def floor(x):
     return math.floor(x)
 
@@ -42,6 +33,15 @@ methods = {
     "reverse": reverse,
     "validAnagram": anagram,
     "sort": sorted
+}
+
+#メソッドごとの引数を定義
+method_param_counts = {
+    "floor": 1,
+    "nroot": 2,
+    "reverse": 1,
+    "validAnagram": 2,
+    "sort": 1
 }
 
 #---------------------
@@ -83,6 +83,7 @@ class RPCServer:
         try:
             while True:
                 print("\nwaiting to receive message")
+                #アドレス情報は使わないため第二引数を"_"に表記
                 conn, _ = self.sock.accept()
 
                 try:
@@ -113,11 +114,12 @@ class RPCServer:
                     raise ValueError("Connection closed before complete request")
 
                 data += chunk
-
+                #受信データが1MBを超えた場合エラーにする(1024 * 1024 = 1,048,576バイト)
                 if len(data) > 1024 * 1024:
                     raise ValueError("Request too large")
 
             json_data = data.split(b"\n", 1)[0]
+            #json.loads() は、JSON形式の文字列をPythonのオブジェクトに変換する関数
             request = json.loads(json_data.decode("utf-8"))
 
             if not isinstance(request, dict):
@@ -138,11 +140,7 @@ class RPCServer:
             expected_count = method_param_counts[method]
 
             if len(params) != expected_count:
-                self.send_error(
-                    conn,
-                    f"invalid param count: expected {expected_count}, got {len(params)}",
-                    request_id
-                )
+                self.send_error(conn, f"invalid param count: expected {expected_count}, got {len(params)}",request_id)
                 return
 
             # 引数の型チェック
@@ -150,6 +148,7 @@ class RPCServer:
                 return
 
             # メソッド実行（1回だけ）
+            #paramsの*で引数の数を受け取った分展開する。
             results = methods[method](*params)
             self.send_response(conn, results, request_id)
 
@@ -211,6 +210,7 @@ class RPCServer:
     def send_response(self, conn, results, request_id):
         response = {
             "results": results,
+            #resultsのデータ型を取得して文字列"int"として取得
             "result_type": type(results).__name__,
             "id": request_id
     }
